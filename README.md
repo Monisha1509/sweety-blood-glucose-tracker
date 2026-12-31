@@ -44,7 +44,7 @@ A full-stack blood glucose tracking application built with React, Node.js, Expre
 ## Project Structure
 
 ```text
-sweety/
+sweety-blood-glucose-tracker/
 ├── client/
 │   └── frontend/
 │       ├── src/
@@ -77,19 +77,56 @@ Before running this project, install:
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd sweety
+git clone https://github.com/Monisha1509/sweety-blood-glucose-tracker.git
+cd sweety-blood-glucose-tracker
 ```
 
-### 2. Database setup
+### 2. Database Setup
 
 1. Open PostgreSQL using pgAdmin.
 2. Create a database named `sweety_db`.
-3. Create the `users` and `readings` tables with the required columns and constraints.
+3. Open the Query Tool for `sweety_db`.
+4. Execute the following SQL statements.
 
-### 3. Backend setup
+#### Create users table
 
-Open a terminal in the main project folder:
+```sql
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+#### Create readings table
+
+```sql
+CREATE TABLE IF NOT EXISTS readings (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reading_date DATE NOT NULL,
+    time_slot VARCHAR(30) NOT NULL
+        CHECK (time_slot IN (
+            'Morning (fasting)',
+            'After breakfast',
+            'After lunch',
+            'After dinner'
+        )),
+    glucose_value INTEGER NOT NULL
+        CHECK (glucose_value BETWEEN 40 AND 600),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, reading_date, time_slot)
+);
+```
+
+The database constraints ensure valid glucose values, prevent duplicate time slots for the same user and date, and automatically delete a user's readings when that user is deleted.
+
+### 3. Backend Setup
+
+Open a terminal in the project folder:
 
 ```bash
 cd server
@@ -109,7 +146,7 @@ JWT_SECRET=your_secret_key
 
 Replace the placeholder values with your local PostgreSQL credentials and a secure JWT secret.
 
-### 4. Insert demo data
+### 4. Insert Demo Data
 
 Make sure you are inside the `server` folder:
 
@@ -117,7 +154,7 @@ Make sure you are inside the `server` folder:
 npm run seed
 ```
 
-### 5. Start the backend
+### 5. Start the Backend
 
 From the `server` folder:
 
@@ -131,7 +168,7 @@ For development with automatic server restarts:
 npm run dev
 ```
 
-### 6. Start the frontend
+### 6. Start the Frontend
 
 Open a separate terminal from the main project folder:
 
@@ -141,7 +178,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL displayed in the terminal by Vite.
+Open the local URL displayed by Vite in your browser.
 
 ## Demo Login
 
@@ -152,17 +189,17 @@ The seed script creates the following demo account:
 
 ## API Endpoints
 
-| Method | Endpoint                         | Description                           |
-| ------ | -------------------------------- | ------------------------------------- |
-| POST   | `/register`                      | Register a user                       |
-| POST   | `/login`                         | User login                            |
-| POST   | `/readings`                      | Add a glucose reading                 |
-| GET    | `/readings`                      | Get the authenticated user's readings |
-| PUT    | `/readings/:id`                  | Update a glucose reading              |
-| DELETE | `/readings/:id`                  | Delete a glucose reading              |
-| GET    | `/reports/daily?date=YYYY-MM-DD` | Get daily report                      |
-| GET    | `/reports/month-to-date`         | Get current month report              |
-| GET    | `/reports/previous-month`        | Get previous month report             |
+| Method | Endpoint                         | Description                       |
+| ------ | -------------------------------- | --------------------------------- |
+| POST   | `/register`                      | Register a user                   |
+| POST   | `/login`                         | User login                        |
+| POST   | `/readings`                      | Add a glucose reading             |
+| GET    | `/readings`                      | Get authenticated user's readings |
+| PUT    | `/readings/:id`                  | Update a glucose reading          |
+| DELETE | `/readings/:id`                  | Delete a glucose reading          |
+| GET    | `/reports/daily?date=YYYY-MM-DD` | Get daily report                  |
+| GET    | `/reports/month-to-date`         | Get current month report          |
+| GET    | `/reports/previous-month`        | Get previous month report         |
 
 Protected endpoints require a valid JWT authentication token.
 
@@ -187,3 +224,21 @@ Protected endpoints require a valid JWT authentication token.
 ## Author
 
 Developed as a full-stack project assignment.
+
+## Notes
+
+### Assumptions
+
+- Each user can record a maximum of four glucose readings per day, one for each available time slot.
+- Glucose values are accepted as whole numbers between 40 and 600 mg/dL.
+- Users can access only their own glucose readings.
+- The monthly report displays the complete previous calendar month.
+- PostgreSQL is used to store user and glucose reading information.
+
+### Future Improvements
+
+- Add automated frontend and backend tests.
+- Implement API-level pagination.
+- Add Docker support for easier deployment.
+- Optimize chart rendering and application performance.
+- Introduce additional reporting features.
