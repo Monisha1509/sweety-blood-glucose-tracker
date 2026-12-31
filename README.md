@@ -242,3 +242,9 @@ Developed as a full-stack project assignment.
 - Add Docker support for easier deployment.
 - Optimize chart rendering and application performance.
 - Introduce additional reporting features.
+
+## Application Screenshot
+
+### Sweety Dashboard
+
+![Sweety Dashboard](screenshots/dashboard.png)
