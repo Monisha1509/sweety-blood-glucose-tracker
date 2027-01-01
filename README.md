@@ -256,3 +256,9 @@ Developed as a full-stack project assignment.
 ### Previous Month Report
 
 ![Previous Month Report](screenshots/previous-month-report.png)
+
+## Project Demo Video
+
+Watch the 2–3 minute demonstration of the Sweety Blood Glucose Tracker application:
+
+[**Watch Sweety Project Demo Video**](https://drive.google.com/file/d/1vaMByePzr0tg_m3koWLkLyyOIy5kRONC/view?usp=drive_link)
