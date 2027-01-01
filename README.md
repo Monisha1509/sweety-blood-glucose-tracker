@@ -248,3 +248,11 @@ Developed as a full-stack project assignment.
 ### Sweety Dashboard
 
 ![Sweety Dashboard](screenshots/dashboard.png)
+
+### Monthly Report
+
+![Monthly Report](screenshots/monthly-report.png)
+
+### Previous Month Report
+
+![Previous Month Report](screenshots/previous-month-report.png)
