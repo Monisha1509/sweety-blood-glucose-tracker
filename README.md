@@ -63,8 +63,16 @@ sweety-blood-glucose-tracker/
 │   └── .env.example
 ├── screenshots/
 │   ├── dashboard.png
+│   ├── login.png
+│   ├── register.png
+│   ├── daily-report.png
 │   ├── monthly-report.png
-│   └── previous-month-report.png
+│   ├── previous-month.png
+│   ├── validation-daily-limit.png
+│   ├── validation-duplicate.png
+│   ├── validation-future-date.png
+│   ├── validation-max-value.png
+│   └── validation-min-value.png
 ├── .gitignore
 └── README.md
 ```
@@ -241,17 +249,51 @@ Automated test cases are not currently configured.
 
 ## Application Screenshots
 
-### Sweety Dashboard
+### 1. Sweety Dashboard
 
 ![Sweety Dashboard](screenshots/dashboard.png)
 
-### Monthly Report
+### 2. Login
+
+![Login](screenshots/login.png)
+
+### 3. Registration
+
+![Registration](screenshots/register.png)
+
+### 4. Daily Report
+
+![Daily Report](screenshots/daily-report.png)
+
+### 5. Monthly Report
 
 ![Monthly Report](screenshots/monthly-report.png)
 
-### Previous Month Report
+### 6. Previous Month Report
 
-![Previous Month Report](screenshots/previous-month-report.png)
+![Previous Month Report](screenshots/previous-month.png)
+
+### 7. Validation Screenshots
+
+#### Duplicate Reading Prevention
+
+![Duplicate Reading Validation](screenshots/validation-duplicate.png)
+
+#### Daily Reading Limit
+
+![Daily Reading Limit](screenshots/validation-daily-limit.png)
+
+#### Future Date Prevention
+
+![Future Date Prevention](screenshots/validation-future-date.png)
+
+#### Maximum Glucose Value
+
+![Maximum Glucose Value](screenshots/validation-max-value.png)
+
+#### Minimum Glucose Value
+
+![Minimum Glucose Value](screenshots/validation-min-value.png)
 
 ## Project Demo Video
 
