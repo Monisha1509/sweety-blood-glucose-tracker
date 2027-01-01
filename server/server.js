@@ -7,15 +7,27 @@ const jwt = require("jsonwebtoken");
 require("dotenv").config();
 
 const app = express();
+const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
+// Validate date in YYYY-MM-DD format
+const isValidDate = (date) => {
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return false;
+    }
+
+    const parsed = new Date(`${date}T00:00:00.000Z`);
+
+    return !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date;
+};
+
 // JWT Authentication Middleware
 const authenticateToken = (req, res, next) => {
-    const authHeader = req.headers["authorization"];
-
+    const authHeader = req.headers.authorization;
     const token = authHeader && authHeader.split(" ")[1];
 
     if (!token) {
@@ -35,17 +47,13 @@ const authenticateToken = (req, res, next) => {
         next();
     });
 };
-// Server Port
-const PORT = process.env.PORT || 5000;
 
-
-// 1. Home API
+// Home API
 app.get("/", (req, res) => {
     res.send("Welcome to Sweety API!");
 });
 
-
-// 2. Test Database API
+// Test Database API
 app.get("/test-db", async (req, res) => {
     try {
         const result = await pool.query("SELECT NOW()");
@@ -54,7 +62,6 @@ app.get("/test-db", async (req, res) => {
             message: "PostgreSQL Connected Successfully!",
             time: result.rows[0].now
         });
-
     } catch (error) {
         console.error(error);
 
@@ -64,22 +71,19 @@ app.get("/test-db", async (req, res) => {
     }
 });
 
-
-// 3. Register API
+// Register API
 app.post("/register", async (req, res) => {
     try {
         const { name, email, password } = req.body;
 
-        // Check required fields
         if (!name || !email || !password) {
             return res.status(400).json({
                 message: "All fields are required"
             });
         }
 
-        // Check existing email
         const existingUser = await pool.query(
-            "SELECT * FROM users WHERE email = $1",
+            "SELECT id FROM users WHERE email = $1",
             [email]
         );
 
@@ -89,10 +93,8 @@ app.post("/register", async (req, res) => {
             });
         }
 
-        // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Insert user into PostgreSQL
         const result = await pool.query(
             `INSERT INTO users (name, email, password)
              VALUES ($1, $2, $3)
@@ -104,7 +106,6 @@ app.post("/register", async (req, res) => {
             message: "Registration successful",
             user: result.rows[0]
         });
-
     } catch (error) {
         console.error(error);
 
@@ -114,20 +115,17 @@ app.post("/register", async (req, res) => {
     }
 });
 
-
-// 4. Login API
+// Login API
 app.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Check required fields
         if (!email || !password) {
             return res.status(400).json({
                 message: "Email and password are required"
             });
         }
 
-        // Find user by email
         const result = await pool.query(
             "SELECT * FROM users WHERE email = $1",
             [email]
@@ -141,7 +139,6 @@ app.post("/login", async (req, res) => {
 
         const user = result.rows[0];
 
-        // Compare password with hashed password
         const isMatch = await bcrypt.compare(
             password,
             user.password
@@ -153,12 +150,10 @@ app.post("/login", async (req, res) => {
             });
         }
 
-        // Check JWT secret
         if (!process.env.JWT_SECRET) {
             throw new Error("JWT_SECRET is missing in .env");
         }
 
-        // Generate JWT Token
         const token = jwt.sign(
             {
                 id: user.id,
@@ -170,17 +165,15 @@ app.post("/login", async (req, res) => {
             }
         );
 
-        // Login successful
         res.status(200).json({
             message: "Login successful",
-            token: token,
+            token,
             user: {
                 id: user.id,
                 name: user.name,
                 email: user.email
             }
         });
-
     } catch (error) {
         console.error(error);
 
@@ -190,32 +183,32 @@ app.post("/login", async (req, res) => {
     }
 });
 
+// Allowed glucose time slots
+const allowedSlots = [
+    "Morning (fasting)",
+    "After breakfast",
+    "After lunch",
+    "After dinner"
+];
 
- // 5. Add Glucose Reading API
+// Add Glucose Reading API
 app.post("/readings", authenticateToken, async (req, res) => {
     try {
         const { reading_date, time_slot, glucose_value } = req.body;
 
-        const allowedSlots = [
-            "Morning (fasting)",
-            "After breakfast",
-            "After lunch",
-            "After dinner"
-        ];
-
-        // 1. Check required fields
-        if (!reading_date || !time_slot || glucose_value === undefined || glucose_value === null || glucose_value === "") {
+        if (
+            !reading_date ||
+            !time_slot ||
+            glucose_value === undefined ||
+            glucose_value === null ||
+            glucose_value === ""
+        ) {
             return res.status(400).json({
-                message: "All fields are required."
+                message: "Please enter all required fields."
             });
         }
 
-        // 2. Validate date
-        if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(reading_date) ||
-            !Number.isFinite(Date.parse(reading_date)) ||
-            new Date(reading_date).toISOString().slice(0, 10) !== reading_date
-        ) {
+        if (!isValidDate(reading_date)) {
             return res.status(400).json({
                 message: "Please enter a valid date."
             });
@@ -229,14 +222,12 @@ app.post("/readings", authenticateToken, async (req, res) => {
             });
         }
 
-        // 3. Validate time slot
         if (!allowedSlots.includes(time_slot)) {
             return res.status(400).json({
                 message: "Invalid time slot."
             });
         }
 
-        // 4. Validate glucose value
         if (
             !Number.isInteger(Number(glucose_value)) ||
             Number(glucose_value) < 40 ||
@@ -247,9 +238,8 @@ app.post("/readings", authenticateToken, async (req, res) => {
             });
         }
 
-        // 5. Check maximum 4 readings per day
         const countResult = await pool.query(
-            `SELECT COUNT(*) 
+            `SELECT COUNT(*)
              FROM readings
              WHERE user_id = $1 AND reading_date = $2`,
             [req.user.id, reading_date]
@@ -261,7 +251,6 @@ app.post("/readings", authenticateToken, async (req, res) => {
             });
         }
 
-        // 6. Insert reading into PostgreSQL
         const result = await pool.query(
             `INSERT INTO readings
              (user_id, reading_date, time_slot, glucose_value)
@@ -279,7 +268,6 @@ app.post("/readings", authenticateToken, async (req, res) => {
             message: "Glucose reading added successfully!",
             reading: result.rows[0]
         });
-
     } catch (error) {
         console.error(error);
 
@@ -295,12 +283,7 @@ app.post("/readings", authenticateToken, async (req, res) => {
     }
 });
 
-// 5. Start Server
-app.listen(PORT, () => {
-    console.log(`Sweety server running on port ${PORT}`);
-});
-
-// 6. Get Glucose Readings API
+// Get Glucose Readings API
 app.get("/readings", authenticateToken, async (req, res) => {
     try {
         const result = await pool.query(
@@ -316,7 +299,6 @@ app.get("/readings", authenticateToken, async (req, res) => {
             message: "Glucose readings fetched successfully!",
             readings: result.rows
         });
-
     } catch (error) {
         console.error(error);
 
@@ -325,39 +307,32 @@ app.get("/readings", authenticateToken, async (req, res) => {
         });
     }
 });
-// 7. Update Glucose Reading API
+
+// Update Glucose Reading API
 app.put("/readings/:id", authenticateToken, async (req, res) => {
     try {
         const { id } = req.params;
         const { reading_date, time_slot, glucose_value } = req.body;
 
-        const allowedSlots = [
-            "Morning (fasting)",
-            "After breakfast",
-            "After lunch",
-            "After dinner"
-        ];
-
-        // Validate required fields
-        if (!reading_date || !time_slot || glucose_value === undefined) {
+        if (
+            !reading_date ||
+            !time_slot ||
+            glucose_value === undefined ||
+            glucose_value === null ||
+            glucose_value === ""
+        ) {
             return res.status(400).json({
                 message: "All fields are required."
             });
         }
 
-        // Validate reading ID
         if (!/^[1-9]\d*$/.test(id)) {
             return res.status(400).json({
                 message: "Invalid reading ID."
             });
         }
 
-        // Validate date
-        if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(reading_date) ||
-            !Number.isFinite(Date.parse(reading_date)) ||
-            new Date(reading_date).toISOString().slice(0, 10) !== reading_date
-        ) {
+        if (!isValidDate(reading_date)) {
             return res.status(400).json({
                 message: "Please enter a valid date."
             });
@@ -371,14 +346,12 @@ app.put("/readings/:id", authenticateToken, async (req, res) => {
             });
         }
 
-        // Validate time slot
         if (!allowedSlots.includes(time_slot)) {
             return res.status(400).json({
                 message: "Invalid time slot."
             });
         }
 
-        // Validate glucose value
         if (
             !Number.isInteger(Number(glucose_value)) ||
             Number(glucose_value) < 40 ||
@@ -389,7 +362,6 @@ app.put("/readings/:id", authenticateToken, async (req, res) => {
             });
         }
 
-        // Update only the logged-in user's reading
         const result = await pool.query(
             `UPDATE readings
              SET reading_date = $1,
@@ -417,7 +389,6 @@ app.put("/readings/:id", authenticateToken, async (req, res) => {
             message: "Glucose reading updated successfully!",
             reading: result.rows[0]
         });
-
     } catch (error) {
         console.error(error);
 
@@ -433,19 +404,17 @@ app.put("/readings/:id", authenticateToken, async (req, res) => {
     }
 });
 
-// 8. Delete Glucose Reading API
+// Delete Glucose Reading API
 app.delete("/readings/:id", authenticateToken, async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Validate reading ID
         if (!/^[1-9]\d*$/.test(id)) {
             return res.status(400).json({
                 message: "Invalid reading ID."
             });
         }
 
-        // Delete only the logged-in user's reading
         const result = await pool.query(
             `DELETE FROM readings
              WHERE id = $1 AND user_id = $2
@@ -463,7 +432,6 @@ app.delete("/readings/:id", authenticateToken, async (req, res) => {
             message: "Glucose reading deleted successfully!",
             reading: result.rows[0]
         });
-
     } catch (error) {
         console.error(error);
 
@@ -473,12 +441,12 @@ app.delete("/readings/:id", authenticateToken, async (req, res) => {
     }
 });
 
-// 9. Daily Glucose Report API
+// Daily Glucose Report API
 app.get("/reports/daily", authenticateToken, async (req, res) => {
     try {
         const { date } = req.query;
 
-        if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        if (!isValidDate(date)) {
             return res.status(400).json({
                 message: "Please provide a valid date (YYYY-MM-DD)."
             });
@@ -507,11 +475,10 @@ app.get("/reports/daily", authenticateToken, async (req, res) => {
 
         res.status(200).json({
             message: "Daily report fetched successfully!",
-            date: date,
+            date,
             summary: result.rows[0],
             readings: readings.rows
         });
-
     } catch (error) {
         console.error(error);
 
@@ -521,9 +488,17 @@ app.get("/reports/daily", authenticateToken, async (req, res) => {
     }
 });
 
-// 10. Month-to-Date Report API
+// Month-to-Date Report API
 app.get("/reports/month-to-date", authenticateToken, async (req, res) => {
     try {
+        const { date } = req.query;
+
+        if (!isValidDate(date)) {
+            return res.status(400).json({
+                message: "Please provide a valid date (YYYY-MM-DD)."
+            });
+        }
+
         const result = await pool.query(
             `SELECT
                 COUNT(*) AS total_readings,
@@ -532,17 +507,16 @@ app.get("/reports/month-to-date", authenticateToken, async (req, res) => {
                 ROUND(AVG(glucose_value), 1) AS average
              FROM readings
              WHERE user_id = $1
-             AND reading_date >= DATE_TRUNC('month', CURRENT_DATE)::DATE
-             AND reading_date <= CURRENT_DATE`,
-            [req.user.id]
+             AND reading_date >= DATE_TRUNC('month', $2::DATE)::DATE
+             AND reading_date <= $2::DATE`,
+            [req.user.id, date]
         );
 
         res.status(200).json({
             message: "Month-to-date report fetched successfully!",
-            period: "Current month",
+            period: "Month-to-date",
             summary: result.rows[0]
         });
-
     } catch (error) {
         console.error(error);
 
@@ -552,9 +526,17 @@ app.get("/reports/month-to-date", authenticateToken, async (req, res) => {
     }
 });
 
-// 11. Previous Full-Month Report API
+// Previous Full-Month Report API
 app.get("/reports/previous-month", authenticateToken, async (req, res) => {
     try {
+        const { date } = req.query;
+
+        if (!isValidDate(date)) {
+            return res.status(400).json({
+                message: "Please provide a valid date (YYYY-MM-DD)."
+            });
+        }
+
         const result = await pool.query(
             `SELECT
                 COUNT(*) AS total_readings,
@@ -564,10 +546,10 @@ app.get("/reports/previous-month", authenticateToken, async (req, res) => {
              FROM readings
              WHERE user_id = $1
              AND reading_date >=
-                 (DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month')::DATE
+                 (DATE_TRUNC('month', $2::DATE) - INTERVAL '1 month')::DATE
              AND reading_date <
-                 DATE_TRUNC('month', CURRENT_DATE)::DATE`,
-            [req.user.id]
+                 DATE_TRUNC('month', $2::DATE)::DATE`,
+            [req.user.id, date]
         );
 
         res.status(200).json({
@@ -575,7 +557,6 @@ app.get("/reports/previous-month", authenticateToken, async (req, res) => {
             period: "Previous full month",
             summary: result.rows[0]
         });
-
     } catch (error) {
         console.error(error);
 
@@ -583,4 +564,9 @@ app.get("/reports/previous-month", authenticateToken, async (req, res) => {
             message: "Failed to fetch previous month report."
         });
     }
+});
+
+// Start Server
+app.listen(PORT, () => {
+    console.log(`Sweety server running on port ${PORT}`);
 });

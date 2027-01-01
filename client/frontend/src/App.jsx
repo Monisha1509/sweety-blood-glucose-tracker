@@ -151,8 +151,8 @@ function App() {
         // Monthly reports use backend APIs
         const reportUrl =
           reportType === "month"
-            ? `${API_URL}/reports/month-to-date`
-            : `${API_URL}/reports/previous-month`;
+            ? `${API_URL}/reports/month-to-date?date=${reportDate}`
+            : `${API_URL}/reports/previous-month?date=${reportDate}`;
 
         const reportResponse = await fetch(reportUrl, { headers });
         const reportData = await reportResponse.json();
@@ -540,7 +540,7 @@ function App() {
           <div className="report-header">
             <h2>Glucose Reports</h2>
 
-            {reportType === "daily" && (
+            {(reportType === "daily" || reportType === "month") && (
               <div className="form-group report-date">
                 <label>Select Report Date</label>
                 <input
