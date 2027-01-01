@@ -48,6 +48,7 @@ sweety-blood-glucose-tracker/
 ├── client/
 │   └── frontend/
 │       ├── src/
+│       │   ├── assets/
 │       │   ├── App.jsx
 │       │   ├── App.css
 │       │   ├── index.css
@@ -60,6 +61,10 @@ sweety-blood-glucose-tracker/
 │   ├── seed.js
 │   ├── package.json
 │   └── .env.example
+├── screenshots/
+│   ├── dashboard.png
+│   ├── monthly-report.png
+│   └── previous-month-report.png
 ├── .gitignore
 └── README.md
 ```
@@ -74,7 +79,7 @@ Before running this project, install:
 
 ## Installation and Setup
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Monisha1509/sweety-blood-glucose-tracker.git
@@ -88,7 +93,7 @@ cd sweety-blood-glucose-tracker
 3. Open the Query Tool for `sweety_db`.
 4. Execute the following SQL statements.
 
-#### Create users table
+#### Create Users Table
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
@@ -100,7 +105,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ```
 
-#### Create readings table
+#### Create Readings Table
 
 ```sql
 CREATE TABLE IF NOT EXISTS readings (
@@ -146,6 +151,8 @@ JWT_SECRET=your_secret_key
 
 Replace the placeholder values with your local PostgreSQL credentials and a secure JWT secret.
 
+**Important:** Do not upload your actual `.env` file or database credentials to GitHub.
+
 ### 4. Insert Demo Data
 
 Make sure you are inside the `server` folder:
@@ -153,6 +160,8 @@ Make sure you are inside the `server` folder:
 ```bash
 npm run seed
 ```
+
+This command runs the seed script and inserts demo data into the database.
 
 ### 5. Start the Backend
 
@@ -189,17 +198,17 @@ The seed script creates the following demo account:
 
 ## API Endpoints
 
-| Method | Endpoint                         | Description                       |
-| ------ | -------------------------------- | --------------------------------- |
-| POST   | `/register`                      | Register a user                   |
-| POST   | `/login`                         | User login                        |
-| POST   | `/readings`                      | Add a glucose reading             |
-| GET    | `/readings`                      | Get authenticated user's readings |
-| PUT    | `/readings/:id`                  | Update a glucose reading          |
-| DELETE | `/readings/:id`                  | Delete a glucose reading          |
-| GET    | `/reports/daily?date=YYYY-MM-DD` | Get daily report                  |
-| GET    | `/reports/month-to-date`         | Get current month report          |
-| GET    | `/reports/previous-month`        | Get previous month report         |
+| Method | Endpoint                                  | Description                       |
+| ------ | ----------------------------------------- | --------------------------------- |
+| POST   | `/register`                               | Register a user                   |
+| POST   | `/login`                                  | User login                        |
+| POST   | `/readings`                               | Add a glucose reading             |
+| GET    | `/readings`                               | Get authenticated user's readings |
+| PUT    | `/readings/:id`                           | Update a glucose reading          |
+| DELETE | `/readings/:id`                           | Delete a glucose reading          |
+| GET    | `/reports/daily?date=YYYY-MM-DD`          | Get daily report                  |
+| GET    | `/reports/month-to-date?date=YYYY-MM-DD`  | Get month-to-date report          |
+| GET    | `/reports/previous-month?date=YYYY-MM-DD` | Get previous-month report         |
 
 Protected endpoints require a valid JWT authentication token.
 
@@ -208,42 +217,29 @@ Protected endpoints require a valid JWT authentication token.
 - User passwords are hashed using bcrypt.
 - JWT is used for authentication.
 - Users can access only their own glucose readings.
-- Glucose values must be between 40 and 600 mg/dL.
+- Glucose values must be whole numbers between 40 and 600 mg/dL.
 - Duplicate readings for the same date and time slot are prevented.
 - Future dates are not allowed.
 - A maximum of four readings is allowed per day.
 
-## Future Improvements
+## Testing
 
-- Docker support.
-- Automated frontend and backend tests.
-- Redis caching.
-- BullMQ background jobs.
-- Additional healthcare reporting features.
+The application was manually tested for the following:
 
-## Author
+- User registration and login.
+- Adding, viewing, editing, and deleting glucose readings.
+- Glucose value validation (40–600 mg/dL).
+- Duplicate time-slot prevention.
+- Future-date prevention.
+- Maximum four readings per day.
+- Daily report.
+- Month-to-date report.
+- Previous-month report.
+- Reading history pagination.
 
-Developed as a full-stack project assignment.
+Automated test cases are not currently configured.
 
-## Notes
-
-### Assumptions
-
-- Each user can record a maximum of four glucose readings per day, one for each available time slot.
-- Glucose values are accepted as whole numbers between 40 and 600 mg/dL.
-- Users can access only their own glucose readings.
-- The monthly report displays the complete previous calendar month.
-- PostgreSQL is used to store user and glucose reading information.
-
-### Future Improvements
-
-- Add automated frontend and backend tests.
-- Implement API-level pagination.
-- Add Docker support for easier deployment.
-- Optimize chart rendering and application performance.
-- Introduce additional reporting features.
-
-## Application Screenshot
+## Application Screenshots
 
 ### Sweety Dashboard
 
@@ -262,3 +258,27 @@ Developed as a full-stack project assignment.
 Watch the 2–3 minute demonstration of the Sweety Blood Glucose Tracker application:
 
 [**Watch Sweety Project Demo Video**](https://drive.google.com/file/d/1vaMByePzr0tg_m3koWLkLyyOIy5kRONC/view?usp=drive_link)
+
+## Future Improvements
+
+- Docker support.
+- Automated frontend and backend tests.
+- Redis caching.
+- BullMQ background jobs.
+- API-level pagination.
+- Additional healthcare reporting features.
+- Optimize chart rendering and application performance.
+
+## Author
+
+Developed as a full-stack project assignment.
+
+## Notes
+
+### Assumptions
+
+- Each user can record a maximum of four glucose readings per day, one for each available time slot.
+- Glucose values are accepted as whole numbers between 40 and 600 mg/dL.
+- Users can access only their own glucose readings.
+- The monthly report displays the complete previous calendar month.
+- PostgreSQL is used to store user and glucose reading information.
